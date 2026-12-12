@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Semiesfera sólida – Cálculo II</title>
+<style>
+body{margin:0;background:#fff;color:#1a1a1a;font-family:system-ui,Arial,sans-serif;line-height:1.5}
+main{max-width:900px;margin:0 auto;padding:20px 16px}
+h1{font-size:1.5rem;margin:0 0 4px}h2{font-size:1.15rem;margin:28px 0 10px}
+p.s{color:#555;margin:0 0 12px}
+canvas{width:100%;height:480px;border:1px solid #d9dce1;border-radius:8px;background:#f4f5f7;touch-action:none;cursor:grab;display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.k{background:#f4f5f7;border:1px solid #d9dce1;border-radius:8px;padding:10px 12px}
+.k b{display:block;font-size:1.05rem}.k span{color:#555;font-size:.85rem}
+.code{overflow-x:auto;background:#f4f5f7;border:1px solid #d9dce1;border-radius:8px;padding:12px}
+pre{margin:0;font:13px/1.45 ui-monospace,Consolas,monospace}
+</style></head><body><main>
+<h1>Semiesfera sólida de radio 10 cm</h1>
+<p class="s">Cálculo II – Densidad constante de 8,96 g/cm³ (cobre). Arrastra la figura para girarla.</p>
+<canvas id="c" width="900" height="480"></canvas>
+<h2>Resultados</h2>
+<div class="grid">
+<div class="k"><span>Volumen</span><b>2094,40 cm³</b></div>
+<div class="k"><span>Masa</span><b>18 765,78 g</b></div>
+<div class="k"><span>Centro de masa z̄</span><b>3,75 cm</b></div>
+<div class="k"><span>Momento Mxy</span><b>70 371,68 g·cm</b></div>
+<div class="k"><span>Área curva</span><b>628,32 cm²</b></div>
+<div class="k"><span>Área de la base</span><b>314,16 cm²</b></div>
+<div class="k"><span>Área total</span><b>942,48 cm²</b></div>
+</div>
+<h2>Código en Python</h2>
+<div class="code"><pre>import numpy as np
+R=10.0;rho=8.96
+V=2/3*np.pi*R**3;m=rho*V;zbar=3*R/8;Mxy=m*zbar
+A_curva=2*np.pi*R**2;A_base=np.pi*R**2;A_total=A_curva+A_base
+print(f"V = {V:.2f} cm3")
+print(f"m = {m:.2f} g")
+print(f"zbar = {zbar:.2f} cm")
+print(f"Mxy = {Mxy:.2f} g.cm")
+print(f"A_curva = {A_curva:.2f} cm2, A_base = {A_base:.2f} cm2, A_total = {A_total:.2f} cm2")
+n=2000
+r=(np.arange(n)+0.5)*R/n
+th=(np.arange(n)+0.5)*2*np.pi/n
+dr,dth=R/n,2*np.pi/n
+Rr,_=np.meshgrid(r,th)
+z=np.sqrt(R**2-Rr**2)
+V_num=np.sum(z*Rr)*dr*dth
+Mxy_num=rho*np.sum(0.5*z**2*Rr)*dr*dth
+phi=(np.arange(n)+0.5)*(np.pi/2)/n
+A_num=2*np.pi*np.sum(R**2*np.sin(phi))*(np.pi/2)/n
+print(f"Verificacion numerica: V = {V_num:.2f}, zbar = {Mxy_num/(rho*V_num):.3f}, A_curva = {A_num:.2f}")
+</pre></div>
+<h2>Salida del código</h2>
+<div class="code"><pre>V = 2094.40 cm3
+m = 18765.78 g
+zbar = 3.75 cm
+Mxy = 70371.68 g.cm
+A_curva = 628.32 cm2, A_base = 314.16 cm2, A_total = 942.48 cm2
+Verificacion numerica: V = 2094.40, zbar = 3.750, A_curva = 628.32</pre></div>
+</main>
+<script>
+var cv=document.getElementById('c'),ctx=cv.getContext('2d');
+var R=10,NU=48,NV=20,ax=-1.1,az=0.6,drag=false,lx=0,ly=0;
+function rot(p){var c=Math.cos(az),s=Math.sin(az),x=p[0]*c-p[1]*s,y=p[0]*s+p[1]*c,z=p[2];
+ var c2=Math.cos(ax),s2=Math.sin(ax);return [x,y*c2-z*s2,y*s2+z*c2];}
+function pt(ph,t){return [R*Math.sin(ph)*Math.cos(t),R*Math.sin(ph)*Math.sin(t),R*Math.cos(ph)];}
+function draw(){
+ var W=cv.width,H=cv.height,sc=Math.min(W,H)/30,ox=W/2,oy=H/2+10;
+ ctx.clearRect(0,0,W,H);
+ var polys=[];
+ for(var i=0;i<NV;i++)for(var j=0;j<NU;j++){
+  var p=[pt(i/NV*Math.PI/2,j/NU*2*Math.PI),pt((i+1)/NV*Math.PI/2,j/NU*2*Math.PI),pt((i+1)/NV*Math.PI/2,(j+1)/NU*2*Math.PI),pt(i/NV*Math.PI/2,(j+1)/NU*2*Math.PI)];
+  var zr=(p[0][2]+p[2][2])/2/R;polys.push({p:p,col:'hsl('+(8+zr*45)+',85%,'+(38+zr*22)+'%)'});}
+ var b=[];for(var k=0;k<NU;k++){var a=k/NU*2*Math.PI,a2=(k+1)/NU*2*Math.PI;
+  polys.push({p:[[0,0,0],[R*Math.cos(a),R*Math.sin(a),0],[R*Math.cos(a2),R*Math.sin(a2),0]],col:'#b87333'});}
+ polys.forEach(function(q){q.r=q.p.map(rot);q.d=q.r.reduce(function(s,v){return s+v[2]},0)/q.r.length;});
+ polys.sort(function(a,b){return a.d-b.d});
+ polys.forEach(function(q){ctx.beginPath();q.r.forEach(function(v,i){var x=ox+v[0]*sc,y=oy-v[1]*sc;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});
+  ctx.closePath();ctx.fillStyle=q.col;ctx.fill();ctx.strokeStyle='rgba(0,0,0,.25)';ctx.lineWidth=.5;ctx.stroke();});
+ // ejes
+ [[[0,0,0],[13,0,0],'x','#d33'],[[0,0,0],[0,13,0],'y','#2a2'],[[0,0,0],[0,0,13],'z','#33d']].forEach(function(e){
+  var a=rot(e[0]),b=rot(e[1]);ctx.beginPath();ctx.moveTo(ox+a[0]*sc,oy-a[1]*sc);ctx.lineTo(ox+b[0]*sc,oy-b[1]*sc);
+  ctx.strokeStyle=e[3];ctx.lineWidth=2;ctx.stroke();ctx.fillStyle=e[3];ctx.font='14px sans-serif';ctx.fillText(e[2],ox+b[0]*sc+4,oy-b[1]*sc);});
+ var c=rot([0,0,3.75]);ctx.beginPath();ctx.arc(ox+c[0]*sc,oy-c[1]*sc,6,0,7);ctx.fillStyle='#0057ff';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();
+ ctx.fillStyle='#0057ff';ctx.font='14px sans-serif';ctx.fillText('Centro de masa (0; 0; 3,75)',12,24);
+}
+function pos(e){var t=e.touches?e.touches[0]:e;return [t.clientX,t.clientY];}
+function down(e){drag=true;var p=pos(e);lx=p[0];ly=p[1];}
+function move(e){if(!drag)return;var p=pos(e);az+=(p[0]-lx)*.01;ax=Math.max(-2.6,Math.min(-0.1,ax+(p[1]-ly)*.01));lx=p[0];ly=p[1];draw();e.preventDefault();}
+cv.addEventListener('mousedown',down);window.addEventListener('mousemove',move);window.addEventListener('mouseup',function(){drag=false});
+cv.addEventListener('touchstart',down,{passive:true});cv.addEventListener('touchmove',move,{passive:false});cv.addEventListener('touchend',function(){drag=false});
+draw();
+</script></body></html>
